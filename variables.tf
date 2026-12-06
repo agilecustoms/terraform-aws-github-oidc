@@ -3,6 +3,12 @@ variable "company" {
   description = "GitHub organization name, the owner part of the OIDC sub claim"
 }
 
+variable "create_oidc_provider" {
+  type        = bool
+  default     = true
+  description = "Create IAM OIDC provider for GitHub Actions, false: use the existing one of this account (one per account)"
+}
+
 variable "github_owner_id" {
   type        = number
   description = "from Jul 15, 2026 GitHub includes owner_id in the OIDC token, so trust policies need to include owner_id"

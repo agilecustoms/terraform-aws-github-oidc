@@ -1,8 +1,13 @@
 data "aws_caller_identity" "current" {}
 
+data "aws_partition" "current" {}
+
 locals {
   account_id    = data.aws_caller_identity.current.account_id
   oidc_provider = "token.actions.githubusercontent.com"
+  # ARN of an existing provider is built, not looked up: no iam:GetOpenIDConnectProvider permission needed
+  oidc_provider_arn = (var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn :
+  "arn:${data.aws_partition.current.partition}:iam::${local.account_id}:oidc-provider/${local.oidc_provider}")
 }
 
 # people of this account: only SSO roles var.sso_roles (ex: via tools assume_role), not apps or other roles
@@ -30,8 +35,16 @@ data "aws_iam_policy_document" "trust_account_root" {
 # this provider creates a federated principal for github actions to assume
 # it is used by all github CI pipelines to assume /ci/{builder|deployer|destroyer} role and provision resources
 resource "aws_iam_openid_connect_provider" "github" {
+  count = var.create_oidc_provider ? 1 : 0
+
   url            = "https://${local.oidc_provider}"
   client_id_list = ["sts.amazonaws.com"]
+}
+
+# v1.0.0 had no count
+moved {
+  from = aws_iam_openid_connect_provider.github
+  to   = aws_iam_openid_connect_provider.github[0]
 }
 
 # :sub variable can take the following values:
@@ -49,7 +62,7 @@ data "aws_iam_policy_document" "trust_company" {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.oidc_provider_arn]
     }
     condition {
       test     = "StringEquals"
@@ -76,7 +89,7 @@ data "aws_iam_policy_document" "trust_main_branch" {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.oidc_provider_arn]
     }
     condition {
       test     = "StringEquals"
@@ -105,7 +118,7 @@ data "aws_iam_policy_document" "trust_prod_repo_env" {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.oidc_provider_arn]
     }
     condition {
       test     = "StringEquals"
@@ -139,7 +152,7 @@ data "aws_iam_policy_document" "trust_prod_repo_main" {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.oidc_provider_arn]
     }
     condition {
       test     = "StringEquals"
@@ -165,7 +178,7 @@ data "aws_iam_policy_document" "trust_release_env" {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.oidc_provider_arn]
     }
     condition {
       test     = "StringEquals"

@@ -1,3 +1,8 @@
+output "oidc_provider_arn" {
+  description = "ARN of IAM OIDC provider for GitHub Actions: created or existing one (create_oidc_provider = false)"
+  value       = local.oidc_provider_arn
+}
+
 output "trust_account_root" {
   description = "Trust policy: people of this account via SSO roles sso_roles, no CI"
   value       = data.aws_iam_policy_document.trust_account_root.json

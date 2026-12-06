@@ -33,7 +33,7 @@ run "defaults" {
   command = apply
 
   assert {
-    condition     = aws_iam_openid_connect_provider.github.url == "https://token.actions.githubusercontent.com"
+    condition     = aws_iam_openid_connect_provider.github[0].url == "https://token.actions.githubusercontent.com"
     error_message = "OIDC provider must be GitHub Actions"
   }
 
@@ -92,5 +92,30 @@ run "prod_repo" {
       try(s.Condition.StringLike["token.actions.githubusercontent.com:sub"], null) == "repo:acme@1234567/acme-gitops@7654321:ref:refs/heads/main"
     ])
     error_message = "trust_prod_repo_main must trust only prod_repo on branch main"
+  }
+}
+
+run "existing_oidc_provider" {
+  command = apply
+
+  variables {
+    create_oidc_provider = false
+  }
+
+  assert {
+    condition     = length(aws_iam_openid_connect_provider.github) == 0
+    error_message = "OIDC provider must not be created when create_oidc_provider = false"
+  }
+
+  assert {
+    condition     = output.oidc_provider_arn == "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+    error_message = "ARN of the existing OIDC provider must be built from partition and account id"
+  }
+
+  assert {
+    condition = anytrue([for s in jsondecode(output.trust_company).Statement :
+      try(s.Principal.Federated, null) == output.oidc_provider_arn
+    ])
+    error_message = "trust_company must trust the existing OIDC provider"
   }
 }
