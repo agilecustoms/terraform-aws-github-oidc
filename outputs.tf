@@ -18,17 +18,22 @@ output "trust_main_branch" {
   value       = data.aws_iam_policy_document.trust_main_branch.json
 }
 
-output "trust_prod_repo_env" {
-  description = "Trust policy: jobs of prod_repo in environment prod_env, plus trust_account_root. null w/o prod_repo"
-  value       = length(data.aws_iam_policy_document.trust_prod_repo_env) > 0 ? data.aws_iam_policy_document.trust_prod_repo_env[0].json : null
-}
-
-output "trust_prod_repo_main" {
-  description = "Trust policy: workflows of prod_repo on branch main, plus trust_account_root. null w/o prod_repo"
-  value       = one(data.aws_iam_policy_document.trust_prod_repo_main[*].json)
-}
-
 output "trust_release_env" {
   description = "Trust policy: jobs in environment release of any repo, plus trust_account_root"
   value       = data.aws_iam_policy_document.trust_release_env.json
+}
+
+output "trust_repo_branch" {
+  description = "Trust policy: workflows of repo_name on branch var.branch, plus trust_account_root. null w/o branch"
+  value       = one(data.aws_iam_policy_document.trust_repo_branch[*].json)
+}
+
+output "trust_repo_branch_main" {
+  description = "Trust policy: workflows of repo_name on branch main, plus trust_account_root"
+  value       = one(data.aws_iam_policy_document.trust_repo_branch_main[*].json)
+}
+
+output "trust_repo_env" {
+  description = "Trust policy: jobs of repo_name in environment var.environment, plus trust_account_root"
+  value       = one(data.aws_iam_policy_document.trust_repo_env[*].json)
 }

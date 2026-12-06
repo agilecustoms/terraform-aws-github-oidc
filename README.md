@@ -1,7 +1,7 @@
 # terraform-aws-github-oidc
 
 IAM OIDC provider for GitHub Actions and a set of trust policies for CI roles in an AWS account:
-any repo of the organization, branch `main`, environment `release`, one prod repo (branch `main` or environment)
+any repo of the organization, branch `main`, environment `release`, one repo (branch `main` or environment)
 
 ## Usage
 
@@ -11,13 +11,13 @@ module "github_oidc" {
 
   company         = "acme"   # GitHub organization
   github_owner_id = 12345678 # GitHub organization id
-  prod_repo       = "acme-gitops"
+  repo_name       = "acme-gitops"
 }
 
 resource "aws_iam_role" "deployer" {
   path               = "/ci/"
   name               = "deployer"
-  assume_role_policy = module.github_oidc.trust_prod_repo_main
+  assume_role_policy = module.github_oidc.trust_repo_branch_main
 }
 ```
 
@@ -27,27 +27,29 @@ Every trust policy also lets people of the account assume the role via SSO roles
 
 ### Inputs
 
-| Name                 | Required | Default     | Description                                                                                  |
-|----------------------|----------|-------------|----------------------------------------------------------------------------------------------|
-| company              | yes      |             | GitHub organization name, the owner part of the OIDC sub claim                               |
-| create_oidc_provider | no       | `true`      | Create IAM OIDC provider for GitHub Actions, `false`: use the existing one (one per account) |
-| github_owner_id      | yes      |             | GitHub organization id, GitHub includes it in the OIDC sub claim                             |
-| prod_env             | no       | `prod`      | GitHub environment of `prod_repo` whose jobs may assume the role                             |
-| prod_repo            | no       | `null`      | Repo with the prod deploy pipeline, enables outputs `trust_prod_repo_*`                      |
-| prod_repo_id         | no       | `*`         | GitHub repo id of `prod_repo`                                                                |
-| sso_roles            | no       | `["Admin"]` | SSO permission sets (role names) that may assume the CI roles of this account                |
+| Name                 | Required | Default     | Description                                                                                   |
+|----------------------|----------|-------------|-----------------------------------------------------------------------------------------------|
+| branch               | no       | `null`      | Branch of `repo_name` whose workflows (w/o environment) may assume the role                   |
+| company              | yes      |             | GitHub organization name, the owner part of the OIDC sub claim                                |
+| create_oidc_provider | no       | `true`      | Create IAM OIDC provider for GitHub Actions, `false`: use the existing one (one per account)  |
+| environment          | no       | `prod`      | GitHub environment of `repo_name` whose jobs may assume the role                              |
+| github_owner_id      | yes      |             | GitHub organization id, GitHub includes it in the OIDC sub claim                              |
+| repo_id              | no       | `*`         | GitHub repo id of `repo_name`: the id never changes, the name can. Default `*` matches any id |
+| repo_name            | no       | `null`      | One repo to trust (ex: a repo with a deploy pipeline), enables outputs `trust_repo_*`         |
+| sso_roles            | no       | `["Admin"]` | SSO permission sets (role names) that may assume the CI roles of this account                 |
 
 ### Outputs
 
-| Name                 | Description                                                                     |
-|----------------------|---------------------------------------------------------------------------------|
-| oidc_provider_arn    | ARN of IAM OIDC provider for GitHub Actions: created or existing one            |
-| trust_account_root   | People of this account via SSO roles `sso_roles`, no CI                         |
-| trust_company        | Any workflow of any repo of the organization                                    |
-| trust_main_branch    | Workflows on branch `main` (w/o environment) of any repo                        |
-| trust_prod_repo_env  | Jobs of `prod_repo` in environment `prod_env`, `null` w/o `prod_repo`           |
-| trust_prod_repo_main | Workflows of `prod_repo` on branch `main`, `null` w/o `prod_repo`               |
-| trust_release_env    | Jobs in environment `release` of any repo                                       |
+| Name                   | Description                                                                     |
+|------------------------|---------------------------------------------------------------------------------|
+| oidc_provider_arn      | ARN of IAM OIDC provider for GitHub Actions: created or existing one            |
+| trust_account_root     | People of this account via SSO roles `sso_roles`, no CI                         |
+| trust_company          | Any workflow of any repo of the organization                                    |
+| trust_main_branch      | Workflows on branch `main` (w/o environment) of any repo                        |
+| trust_release_env      | Jobs in environment `release` of any repo                                       |
+| trust_repo_branch      | Workflows of `repo_name` on branch `branch`, `null` w/o `repo_name` or `branch` |
+| trust_repo_branch_main | Workflows of `repo_name` on branch `main`, `null` w/o `repo_name`               |
+| trust_repo_env         | Jobs of `repo_name` in environment `environment`, `null` w/o `repo_name`        |
 
 ## License
 

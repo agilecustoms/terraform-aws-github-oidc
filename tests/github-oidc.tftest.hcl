@@ -67,31 +67,36 @@ run "defaults" {
   }
 
   assert {
-    condition     = output.trust_prod_repo_env == null && output.trust_prod_repo_main == null
-    error_message = "prod repo trust policies must be null w/o prod_repo"
+    condition     = output.trust_repo_env == null && output.trust_repo_branch_main == null && output.trust_repo_branch == null
+    error_message = "repo trust policies must be null w/o repo_name"
   }
 }
 
-run "prod_repo" {
+run "repo_name" {
   command = apply
 
   variables {
-    prod_repo    = "acme-gitops"
-    prod_repo_id = "7654321"
+    repo_name = "acme-gitops"
+    repo_id   = "7654321"
   }
 
   assert {
-    condition = anytrue([for s in jsondecode(output.trust_prod_repo_env).Statement :
+    condition = anytrue([for s in jsondecode(output.trust_repo_env).Statement :
       try(s.Condition.StringLike["token.actions.githubusercontent.com:sub"], null) == "repo:acme@1234567/acme-gitops@7654321:environment:prod"
     ])
-    error_message = "trust_prod_repo_env must trust only prod_repo in environment prod"
+    error_message = "trust_repo_env must trust only repo_name in environment var.environment (default prod)"
   }
 
   assert {
-    condition = anytrue([for s in jsondecode(output.trust_prod_repo_main).Statement :
+    condition = anytrue([for s in jsondecode(output.trust_repo_branch_main).Statement :
       try(s.Condition.StringLike["token.actions.githubusercontent.com:sub"], null) == "repo:acme@1234567/acme-gitops@7654321:ref:refs/heads/main"
     ])
-    error_message = "trust_prod_repo_main must trust only prod_repo on branch main"
+    error_message = "trust_repo_branch_main must trust only repo_name on branch main"
+  }
+
+  assert {
+    condition     = output.trust_repo_branch == null
+    error_message = "trust_repo_branch must be null w/o branch"
   }
 }
 
@@ -117,5 +122,21 @@ run "existing_oidc_provider" {
       try(s.Principal.Federated, null) == output.oidc_provider_arn
     ])
     error_message = "trust_company must trust the existing OIDC provider"
+  }
+}
+
+run "repo_branch" {
+  command = apply
+
+  variables {
+    repo_name = "acme-app"
+    branch    = "release/*"
+  }
+
+  assert {
+    condition = anytrue([for s in jsondecode(output.trust_repo_branch).Statement :
+      try(s.Condition.StringLike["token.actions.githubusercontent.com:sub"], null) == "repo:acme@1234567/acme-app@*:ref:refs/heads/release/*"
+    ])
+    error_message = "trust_repo_branch must trust only repo_name on branch var.branch, any repo id by default"
   }
 }

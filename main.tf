@@ -8,9 +8,9 @@ locals {
   # ARN of an existing provider is built, not looked up: no iam:GetOpenIDConnectProvider permission needed
   oidc_provider_arn = (var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn :
   "arn:${data.aws_partition.current.partition}:iam::${local.account_id}:oidc-provider/${local.oidc_provider}")
-  # prod_repo_id defaults to '*' (sub conditions are StringLike)
-  prod_repo = (var.prod_repo == null ? null :
-  "repo:${var.company}@${var.github_owner_id}/${var.prod_repo}@${var.prod_repo_id}")
+  # sub claim prefix of repo_name, repo_id defaults to '*' (sub conditions are StringLike)
+  repo_sub = (var.repo_name == null ? null :
+  "repo:${var.company}@${var.github_owner_id}/${var.repo_name}@${var.repo_id}")
 }
 
 # people of this account: only SSO roles var.sso_roles (ex: via tools assume_role), not apps or other roles
@@ -48,7 +48,7 @@ resource "aws_iam_openid_connect_provider" "github" {
 # repo:agilecustoms/tt-web:ref:refs/heads/main
 # repo:agilecustoms/tt-web:ref:refs/heads/feature/login
 # repo:agilecustoms/tt-gitops:environment:dev
-# repo:agilecustoms/tt-gitops:environment:prod
+# repo:agilecustoms/tt-gitops:environment:{environment}
 
 # limit to workflows of all repos in the org
 # repo:{company}@{id}/*
@@ -134,10 +134,10 @@ data "aws_iam_policy_document" "trust_release_env" {
 
 # SPECIFIC REPOS
 
-# limit to workflows of one repo that has a deploy pipeline (such as *-gitops) in its environment prod_env
-# (StringLike: prod_repo_id defaults to '*'), repo:agilecustoms@org_id/tt-gitops@repo_id:environment:prod
-data "aws_iam_policy_document" "trust_prod_repo_env" {
-  count = var.prod_repo != null ? 1 : 0
+# limit to jobs of one repo (repo_name) in its environment var.environment
+# repo:{company}@{id}/{repo-name}@{id?}:environment:{environment}
+data "aws_iam_policy_document" "trust_repo_env" {
+  count = var.repo_name != null ? 1 : 0
 
   source_policy_documents = [
     data.aws_iam_policy_document.trust_account_root.json,
@@ -158,15 +158,15 @@ data "aws_iam_policy_document" "trust_prod_repo_env" {
     condition {
       test     = "StringLike"
       variable = "${local.oidc_provider}:sub"
-      values   = ["${local.prod_repo}:environment:${var.prod_env}"]
+      values   = ["${local.repo_sub}:environment:${var.environment}"]
     }
   }
 }
 
-# limit to workflows of one repo on branch 'main', w/o environment (StringLike: prod_repo_id defaults to '*')
-# repo:agilecustoms@org_id/env-gitops@repo_id:ref:refs/heads/main
-data "aws_iam_policy_document" "trust_prod_repo_main" {
-  count = var.prod_repo != null ? 1 : 0
+# limit to workflows of one repo on branch var.branch, w/o environment
+# repo:{company}@{id}/{repo-name}@{id?}:ref:refs/heads/{branch}
+data "aws_iam_policy_document" "trust_repo_branch" {
+  count = var.repo_name != null && var.branch != null ? 1 : 0
 
   source_policy_documents = [
     data.aws_iam_policy_document.trust_account_root.json,
@@ -187,7 +187,36 @@ data "aws_iam_policy_document" "trust_prod_repo_main" {
     condition {
       test     = "StringLike"
       variable = "${local.oidc_provider}:sub"
-      values   = ["${local.prod_repo}:ref:refs/heads/main"]
+      values   = ["${local.repo_sub}:ref:refs/heads/${var.branch}"]
+    }
+  }
+}
+
+# limit to workflows of one repo on branch 'main', w/o environment
+# repo:{company}@{id}/{repo-name}@{id?}:ref:refs/heads/main
+data "aws_iam_policy_document" "trust_repo_branch_main" {
+  count = var.repo_name != null ? 1 : 0
+
+  source_policy_documents = [
+    data.aws_iam_policy_document.trust_account_root.json,
+  ]
+
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [local.oidc_provider_arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_provider}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringLike"
+      variable = "${local.oidc_provider}:sub"
+      values   = ["${local.repo_sub}:ref:refs/heads/main"]
     }
   }
 }
