@@ -8,6 +8,9 @@ locals {
   # ARN of an existing provider is built, not looked up: no iam:GetOpenIDConnectProvider permission needed
   oidc_provider_arn = (var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn :
   "arn:${data.aws_partition.current.partition}:iam::${local.account_id}:oidc-provider/${local.oidc_provider}")
+  # prod_repo_id defaults to '*' (sub conditions are StringLike)
+  prod_repo = (var.prod_repo == null ? null :
+  "repo:${var.company}@${var.github_owner_id}/${var.prod_repo}@${var.prod_repo_id}")
 }
 
 # people of this account: only SSO roles var.sso_roles (ex: via tools assume_role), not apps or other roles
@@ -41,17 +44,14 @@ resource "aws_iam_openid_connect_provider" "github" {
   client_id_list = ["sts.amazonaws.com"]
 }
 
-# v1.0.0 had no count
-moved {
-  from = aws_iam_openid_connect_provider.github
-  to   = aws_iam_openid_connect_provider.github[0]
-}
-
 # :sub variable can take the following values:
 # repo:agilecustoms/tt-web:ref:refs/heads/main
 # repo:agilecustoms/tt-web:ref:refs/heads/feature/login
 # repo:agilecustoms/tt-gitops:environment:dev
 # repo:agilecustoms/tt-gitops:environment:prod
+
+# limit to workflows of all repos in the org
+# repo:{company}@{id}/*
 data "aws_iam_policy_document" "trust_company" {
   source_policy_documents = [
     data.aws_iam_policy_document.trust_account_root.json,
@@ -77,8 +77,8 @@ data "aws_iam_policy_document" "trust_company" {
   }
 }
 
-# limit to workflows running on 'main' branch AND not using environment!
-# repo:agilecustoms/tt-web:ref:refs/heads/main
+# limit to workflows running on 'main' branch
+# repo:{company}@{id}/*:ref:refs/heads/main
 data "aws_iam_policy_document" "trust_main_branch" {
   source_policy_documents = [
     data.aws_iam_policy_document.trust_account_root.json,
@@ -103,6 +103,36 @@ data "aws_iam_policy_document" "trust_main_branch" {
     }
   }
 }
+
+# workflow running on any repo in any branch as long as it is in the environment "release"
+# usecase: release pipelines (publish software binaries (and more) in artifact storage)
+# repo:{company}@{id}/*:environment:release
+data "aws_iam_policy_document" "trust_release_env" {
+  source_policy_documents = [
+    data.aws_iam_policy_document.trust_account_root.json,
+  ]
+
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [local.oidc_provider_arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_provider}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringLike"
+      variable = "${local.oidc_provider}:sub"
+      values   = ["repo:${var.company}@${var.github_owner_id}/*:environment:release"] # only environment "release" can assume this role
+    }
+  }
+}
+
+# SPECIFIC REPOS
 
 # limit to workflows of one repo that has a deploy pipeline (such as *-gitops) in its environment prod_env
 # (StringLike: prod_repo_id defaults to '*'), repo:agilecustoms@org_id/tt-gitops@repo_id:environment:prod
@@ -135,11 +165,6 @@ data "aws_iam_policy_document" "trust_prod_repo_env" {
 
 # limit to workflows of one repo on branch 'main', w/o environment (StringLike: prod_repo_id defaults to '*')
 # repo:agilecustoms@org_id/env-gitops@repo_id:ref:refs/heads/main
-locals {
-  prod_repo = (var.prod_repo == null ? null :
-  "repo:${var.company}@${var.github_owner_id}/${var.prod_repo}@${var.prod_repo_id}")
-}
-
 data "aws_iam_policy_document" "trust_prod_repo_main" {
   count = var.prod_repo != null ? 1 : 0
 
@@ -163,32 +188,6 @@ data "aws_iam_policy_document" "trust_prod_repo_main" {
       test     = "StringLike"
       variable = "${local.oidc_provider}:sub"
       values   = ["${local.prod_repo}:ref:refs/heads/main"]
-    }
-  }
-}
-
-# repo:agilecustoms@org_id/tt-web@repo_id:environment:release
-data "aws_iam_policy_document" "trust_release_env" {
-  source_policy_documents = [
-    data.aws_iam_policy_document.trust_account_root.json,
-  ]
-
-  statement {
-    effect  = "Allow"
-    actions = ["sts:AssumeRoleWithWebIdentity"]
-    principals {
-      type        = "Federated"
-      identifiers = [local.oidc_provider_arn]
-    }
-    condition {
-      test     = "StringEquals"
-      variable = "${local.oidc_provider}:aud"
-      values   = ["sts.amazonaws.com"]
-    }
-    condition {
-      test     = "StringLike"
-      variable = "${local.oidc_provider}:sub"
-      values   = ["repo:${var.company}@${var.github_owner_id}/*:environment:release"] # only environment "release" can assume this role
     }
   }
 }
