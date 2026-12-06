@@ -1,0 +1,96 @@
+# No AWS credentials needed: aws_iam_policy_document is evaluated locally, caller identity and OIDC provider are
+# overridden (never sent to AWS). Apply, not plan: policy documents depend on the provider, so they are read on apply
+
+provider "aws" {
+  region                      = "us-east-1"
+  access_key                  = "mock"
+  secret_key                  = "mock"
+  skip_credentials_validation = true
+  skip_requesting_account_id  = true
+  skip_metadata_api_check     = true
+}
+
+override_data {
+  target = data.aws_caller_identity.current
+  values = {
+    account_id = "123456789012"
+  }
+}
+
+override_resource {
+  target = aws_iam_openid_connect_provider.github
+  values = {
+    arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+  }
+}
+
+variables {
+  company         = "acme"
+  github_owner_id = 1234567
+}
+
+run "defaults" {
+  command = apply
+
+  assert {
+    condition     = aws_iam_openid_connect_provider.github.url == "https://token.actions.githubusercontent.com"
+    error_message = "OIDC provider must be GitHub Actions"
+  }
+
+  assert {
+    condition = anytrue([for s in jsondecode(output.trust_company).Statement :
+      try(s.Condition.StringLike["token.actions.githubusercontent.com:sub"], null) == "repo:acme@1234567/*"
+    ])
+    error_message = "trust_company must trust any repo of the owner, with owner id"
+  }
+
+  assert {
+    condition = anytrue([for s in jsondecode(output.trust_main_branch).Statement :
+      try(s.Condition.StringLike["token.actions.githubusercontent.com:sub"], null) == "repo:acme@1234567/*:ref:refs/heads/main"
+    ])
+    error_message = "trust_main_branch must trust only branch main"
+  }
+
+  assert {
+    condition = anytrue([for s in jsondecode(output.trust_release_env).Statement :
+      try(s.Condition.StringLike["token.actions.githubusercontent.com:sub"], null) == "repo:acme@1234567/*:environment:release"
+    ])
+    error_message = "trust_release_env must trust only environment release"
+  }
+
+  assert {
+    condition = alltrue([for s in jsondecode(output.trust_account_root).Statement :
+      s.Action == "sts:AssumeRole"
+      && s.Condition.ArnLike["aws:PrincipalArn"] == "arn:aws:iam::123456789012:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_Admin_*"
+    ])
+    error_message = "trust_account_root must trust only SSO role Admin of this account"
+  }
+
+  assert {
+    condition     = output.trust_prod_repo_env == null && output.trust_prod_repo_main == null
+    error_message = "prod repo trust policies must be null w/o prod_repo"
+  }
+}
+
+run "prod_repo" {
+  command = apply
+
+  variables {
+    prod_repo    = "acme-gitops"
+    prod_repo_id = "7654321"
+  }
+
+  assert {
+    condition = anytrue([for s in jsondecode(output.trust_prod_repo_env).Statement :
+      try(s.Condition.StringLike["token.actions.githubusercontent.com:sub"], null) == "repo:acme@1234567/acme-gitops@7654321:environment:prod"
+    ])
+    error_message = "trust_prod_repo_env must trust only prod_repo in environment prod"
+  }
+
+  assert {
+    condition = anytrue([for s in jsondecode(output.trust_prod_repo_main).Statement :
+      try(s.Condition.StringLike["token.actions.githubusercontent.com:sub"], null) == "repo:acme@1234567/acme-gitops@7654321:ref:refs/heads/main"
+    ])
+    error_message = "trust_prod_repo_main must trust only prod_repo on branch main"
+  }
+}
