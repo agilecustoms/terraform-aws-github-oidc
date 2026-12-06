@@ -8,9 +8,9 @@ locals {
   # ARN of an existing provider is built, not looked up: no iam:GetOpenIDConnectProvider permission needed
   oidc_provider_arn = (var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn :
   "arn:${data.aws_partition.current.partition}:iam::${local.account_id}:oidc-provider/${local.oidc_provider}")
-  # sub claim prefix of repo_name, repo_id defaults to '*' (sub conditions are StringLike)
+  # sub claim prefix of repo_name, it always has @{repo id}: null repo_id is '*', any id (sub conditions are StringLike)
   repo_sub = (var.repo_name == null ? null :
-  "repo:${var.company}@${var.github_owner_id}/${var.repo_name}@${var.repo_id}")
+  "repo:${var.company}@${var.github_owner_id}/${var.repo_name}@${coalesce(var.repo_id, "*")}")
 }
 
 # people of this account: only SSO roles var.sso_roles (ex: via tools assume_role), not apps or other roles

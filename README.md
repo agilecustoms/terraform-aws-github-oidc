@@ -27,16 +27,16 @@ Every trust policy also lets people of the account assume the role via SSO roles
 
 ### Inputs
 
-| Name                 | Required | Default     | Description                                                                                   |
-|----------------------|----------|-------------|-----------------------------------------------------------------------------------------------|
-| branch               | no       | `null`      | Branch of `repo_name` whose workflows (w/o environment) may assume the role                   |
-| company              | yes      |             | GitHub organization name, the owner part of the OIDC sub claim                                |
-| create_oidc_provider | no       | `true`      | Create IAM OIDC provider for GitHub Actions, `false`: use the existing one (one per account)  |
-| environment          | no       | `prod`      | GitHub environment of `repo_name` whose jobs may assume the role                              |
-| github_owner_id      | yes      |             | GitHub organization id, GitHub includes it in the OIDC sub claim                              |
-| repo_id              | no       | `*`         | GitHub repo id of `repo_name`: the id never changes, the name can. Default `*` matches any id |
-| repo_name            | no       | `null`      | One repo to trust (ex: a repo with a deploy pipeline), enables outputs `trust_repo_*`         |
-| sso_roles            | no       | `["Admin"]` | SSO permission sets (role names) that may assume the CI roles of this account                 |
+| Name                 | Required | Default     | Description                                                                                  |
+|----------------------|----------|-------------|----------------------------------------------------------------------------------------------|
+| branch               | no       | `null`      | Branch of `repo_name` whose workflows (w/o environment) may assume the role                  |
+| company              | yes      |             | GitHub organization name, the owner part of the OIDC sub claim                               |
+| create_oidc_provider | no       | `true`      | Create IAM OIDC provider for GitHub Actions, `false`: use the existing one (one per account) |
+| environment          | no       | `prod`      | GitHub environment of `repo_name` whose jobs may assume the role                             |
+| github_owner_id      | yes      |             | GitHub organization id, GitHub includes it in the OIDC sub claim                             |
+| repo_id              | no       | `null`      | GitHub repo id of `repo_name`: the id never changes, the name can. `null` matches any id     |
+| repo_name            | no       | `null`      | One repo to trust (ex: a repo with a deploy pipeline), enables outputs `trust_repo_*`        |
+| sso_roles            | no       | `["Admin"]` | SSO permission sets (role names) that may assume the CI roles of this account                |
 
 ### Outputs
 

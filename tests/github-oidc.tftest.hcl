@@ -77,7 +77,7 @@ run "repo_name" {
 
   variables {
     repo_name = "acme-gitops"
-    repo_id   = "7654321"
+    repo_id   = 7654321
   }
 
   assert {

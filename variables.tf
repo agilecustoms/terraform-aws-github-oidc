@@ -27,9 +27,9 @@ variable "github_owner_id" {
 }
 
 variable "repo_id" {
-  type        = string
-  default     = "*"
-  description = "GitHub repo id of repo_name: the id never changes, the name can. Default '*' matches any id"
+  type        = number
+  default     = null
+  description = "GitHub repo id of repo_name: the id never changes, the name can. null matches any id"
 }
 
 variable "repo_name" {
