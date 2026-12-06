@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v1.1.0...v2.0.0) (2026-12-06)
+
+### ⚠ BREAKING CHANGES
+
+* repo_id is a number, null (default) matches any id
+* generic inputs and outputs, not tied to prod
+
+### Features
+
+* generic inputs and outputs, not tied to prod ([84870df](https://github.com/agilecustoms/terraform-aws-github-oidc/commit/84870df8c9b328f01161a6d92894cb3abf40ea7b))
+* repo_id is a number, null (default) matches any id ([0bf1458](https://github.com/agilecustoms/terraform-aws-github-oidc/commit/0bf145852cf0922e920448b918e94388993597d8))
+
+
 ## [1.1.0](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v1.0.0...v1.1.0) (2026-12-06)
 
 ### Features
