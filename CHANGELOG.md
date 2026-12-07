@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.0](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v2.0.0...v2.1.0) (2026-12-07)
+
+### Features
+
+* output trust_repo: any workflow of repo_name ([c60fa7b](https://github.com/agilecustoms/terraform-aws-github-oidc/commit/c60fa7b65d90fb29d2b440864973ae733f501087))
+
+
 ## [2.0.0](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v1.1.0...v2.0.0) (2026-12-06)
 
 ### ⚠ BREAKING CHANGES
