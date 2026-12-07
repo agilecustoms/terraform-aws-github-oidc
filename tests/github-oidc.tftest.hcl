@@ -67,7 +67,11 @@ run "defaults" {
   }
 
   assert {
-    condition     = output.trust_repo_env == null && output.trust_repo_branch_main == null && output.trust_repo_branch == null
+    condition = alltrue([
+      for o in [
+        output.trust_repo, output.trust_repo_branch, output.trust_repo_branch_main, output.trust_repo_env
+      ] : o == null
+    ])
     error_message = "repo trust policies must be null w/o repo_name"
   }
 }
@@ -78,6 +82,13 @@ run "repo_name" {
   variables {
     repo_name = "acme-gitops"
     repo_id   = 7654321
+  }
+
+  assert {
+    condition = anytrue([for s in jsondecode(output.trust_repo).Statement :
+      try(s.Condition.StringLike["token.actions.githubusercontent.com:sub"], null) == "repo:acme@1234567/acme-gitops@7654321:*"
+    ])
+    error_message = "trust_repo must trust any workflow of repo_name only"
   }
 
   assert {

@@ -35,7 +35,7 @@ variable "repo_id" {
 variable "repo_name" {
   type        = string
   default     = null
-  description = "One repo to trust (ex: a repo with a deploy pipeline), enables outputs trust_repo_* (null w/o it)"
+  description = "One repo to trust (ex: a repo with a deploy pipeline), enables outputs trust_repo* (null w/o it)"
 }
 
 variable "sso_roles" {

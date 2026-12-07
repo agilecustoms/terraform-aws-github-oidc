@@ -134,6 +134,35 @@ data "aws_iam_policy_document" "trust_release_env" {
 
 # SPECIFIC REPOS
 
+# limit to workflows of one repo (repo_name): any branch, tag, environment or pull request
+# repo:{company}@{id}/{repo-name}@{id?}:*
+data "aws_iam_policy_document" "trust_repo" {
+  count = var.repo_name != null ? 1 : 0
+
+  source_policy_documents = [
+    data.aws_iam_policy_document.trust_account_root.json,
+  ]
+
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [local.oidc_provider_arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_provider}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringLike"
+      variable = "${local.oidc_provider}:sub"
+      values   = ["${local.repo_sub}:*"]
+    }
+  }
+}
+
 # limit to jobs of one repo (repo_name) in its environment var.environment
 # repo:{company}@{id}/{repo-name}@{id?}:environment:{environment}
 data "aws_iam_policy_document" "trust_repo_env" {

@@ -23,6 +23,11 @@ output "trust_release_env" {
   value       = data.aws_iam_policy_document.trust_release_env.json
 }
 
+output "trust_repo" {
+  description = "Trust policy: any workflow of repo_name, plus trust_account_root"
+  value       = one(data.aws_iam_policy_document.trust_repo[*].json)
+}
+
 output "trust_repo_branch" {
   description = "Trust policy: workflows of repo_name on branch var.branch, plus trust_account_root. null w/o branch"
   value       = one(data.aws_iam_policy_document.trust_repo_branch[*].json)
