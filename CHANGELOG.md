@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v2.1.0...v2.1.1) (2026-12-16)
+
+### Dependencies update
+
+* release with GitHub App instead of PAT GH_PUBLIC_RELEASES_TOKEN ([f32244f](https://github.com/agilecustoms/terraform-aws-github-oidc/commit/f32244f0ef3cf5f50ff519aa7df9f9715fa626ba))
+
+
 ## [2.1.0](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v2.0.0...v2.1.0) (2026-12-07)
 
 ### Features
