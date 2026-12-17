@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.0](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v2.1.1...v3.0.0) (2026-12-17)
+
+### ⚠ BREAKING CHANGES
+
+* AWS provider >= 6.0, README for the Terraform Registry
+
+### Features
+
+* AWS provider >= 6.0, README for the Terraform Registry ([df82ceb](https://github.com/agilecustoms/terraform-aws-github-oidc/commit/df82cebc3e2a074b350e8f4fde274529a706ca7a))
+
+
 ## [2.1.1](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v2.1.0...v2.1.1) (2026-12-16)
 
 ### Dependencies update
