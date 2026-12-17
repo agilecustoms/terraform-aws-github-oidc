@@ -6,7 +6,7 @@
 
 - Language: Terraform
 - Artifact: Terraform module, version = git tag `v{version}`, w/o floating tags (`floating-tags: false`),
-  released by CI with *release* on push to `main`. Private repo for now, Terraform Registry once public
+  released by CI with *release* on push to `main`, published on the Terraform Registry
 
 ## Context
 

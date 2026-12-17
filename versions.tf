@@ -4,7 +4,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 3.38.0"
+      version = ">= 6.0" # aws_iam_openid_connect_provider w/o thumbprint_list
     }
   }
 }

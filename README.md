@@ -1,13 +1,26 @@
+[![Terraform Registry][terraform-registry-badge]][terraform-registry]
+[![License][license-badge]][license]
+
 # terraform-aws-github-oidc
 
 IAM OIDC provider for GitHub Actions and a set of trust policies for CI roles in an AWS account:
-any repo of the organization, branch `main`, environment `release`, one repo (branch `main` or environment)
+any repo of the organization, branch `main`, environment `release`, one repo (any workflow, a branch, an environment).
+Attach a trust policy to a role, give the role the permissions of one CI step
+(ex: [terraform-aws-ci-builder][ci-builder], [terraform-aws-ci-publisher][ci-publisher]),
+and workflows assume it with `aws-actions/configure-aws-credentials`: no long-lived AWS keys in GitHub secrets
+
+## Highlights
+
+- Trust policies ready to use, from the whole organization down to one branch or environment of one repo
+- Matches the organization id and (optionally) the repo id, so a renamed or recreated repo can't inherit the trust
+- Every policy also lets people of the account assume the role via chosen SSO roles, to debug CI locally
+- `create_oidc_provider = false` reuses the OIDC provider of the account (IAM allows one per issuer)
 
 ## Usage
 
 ```hcl
 module "github_oidc" {
-  source = "git::https://github.com/agilecustoms/terraform-aws-github-oidc.git?ref=v1.1.0"
+  source = "agilecustoms/github-oidc/aws"
 
   company         = "acme"   # GitHub organization
   github_owner_id = 12345678 # GitHub organization id
@@ -23,7 +36,17 @@ resource "aws_iam_role" "deployer" {
 
 The IAM OIDC provider is one per account: where another root module already creates it,
 set `create_oidc_provider = false`, the module builds its ARN and creates nothing.
-Every trust policy also lets people of the account assume the role via SSO roles `sso_roles` (output `trust_account_root`)
+Every trust policy also lets people of the account assume the role via SSO roles `sso_roles`
+(output `trust_account_root`)
+
+### How it works
+
+A GitHub Actions job gets an OIDC token whose `sub` claim says where it runs:
+`repo:{org}@{org id}/{repo}@{repo id}:{context}`, where context is `ref:refs/heads/{branch}`, `ref:refs/tags/{tag}`,
+`environment:{name}` or `pull_request`. Each trust policy allows `sts:AssumeRoleWithWebIdentity` for a pattern
+of this claim (and audience `sts.amazonaws.com`), ex: `repo:acme@12345678/acme-gitops@*:ref:refs/heads/main`.
+Ids: the organization id is required (`github_owner_id`), the repo id is optional (`repo_id`, `*` w/o it).
+Find them with `gh api orgs/acme --jq .id` and `gh api repos/acme/acme-gitops --jq .id`
 
 ### Inputs
 
@@ -52,6 +75,46 @@ Every trust policy also lets people of the account assume the role via SSO roles
 | trust_repo_branch_main | Workflows of `repo_name` on branch `main`, `null` w/o `repo_name`                                 |
 | trust_repo_env         | Jobs of `repo_name` in environment `environment`, `null` w/o `repo_name`                          |
 
+## Requirements
+
+| Name      | Version  |
+|-----------|----------|
+| terraform | >= 1.5.7 |
+| aws       | >= 6.0   |
+
+## Providers
+
+| Name | Version |
+|------|---------|
+| aws  | >= 6.0  |
+
+## Modules
+
+No modules.
+
+## Resources
+
+| Name                                                    | Type     |
+|---------------------------------------------------------|----------|
+| [aws_iam_openid_connect_provider.github][oidc-provider] | resource |
+
+## Authors
+
+Module is maintained by [Alexey Chekulaev][alexey-chekulaev]
+
 ## License
 
-Apache 2 Licensed. See [LICENSE](https://github.com/agilecustoms/terraform-aws-github-oidc/blob/main/LICENSE)
+Apache 2 Licensed. See [LICENSE][license] for full details
+
+## Copyright
+
+Copyright 2025 [Alexey Chekulaev][alexey-chekulaev]
+
+[alexey-chekulaev]: https://github.com/laxa1986
+[ci-builder]: https://github.com/agilecustoms/terraform-aws-ci-builder
+[ci-publisher]: https://github.com/agilecustoms/terraform-aws-ci-publisher
+[license]: https://github.com/agilecustoms/terraform-aws-github-oidc/blob/main/LICENSE
+[license-badge]: https://img.shields.io/github/license/agilecustoms/terraform-aws-github-oidc
+[oidc-provider]: https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_openid_connect_provider
+[terraform-registry]: https://registry.terraform.io/modules/agilecustoms/github-oidc/aws/latest
+[terraform-registry-badge]: https://img.shields.io/badge/Terraform-Module-blue.svg

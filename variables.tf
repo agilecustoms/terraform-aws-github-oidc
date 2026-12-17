@@ -23,7 +23,7 @@ variable "environment" {
 
 variable "github_owner_id" {
   type        = number
-  description = "from Jul 15, 2026 GitHub includes owner_id in the OIDC token, so trust policies need to include owner_id"
+  description = "GitHub organization id, GitHub includes it in the OIDC sub claim (repo:{org}@{id}/...)"
 }
 
 variable "repo_id" {

@@ -3,11 +3,12 @@ data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 
 locals {
-  account_id    = data.aws_caller_identity.current.account_id
-  oidc_provider = "token.actions.githubusercontent.com"
+  account_id         = data.aws_caller_identity.current.account_id
+  account_arn_prefix = "arn:${data.aws_partition.current.partition}:iam::${local.account_id}"
+  oidc_provider      = "token.actions.githubusercontent.com"
   # ARN of an existing provider is built, not looked up: no iam:GetOpenIDConnectProvider permission needed
   oidc_provider_arn = (var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn :
-  "arn:${data.aws_partition.current.partition}:iam::${local.account_id}:oidc-provider/${local.oidc_provider}")
+  "${local.account_arn_prefix}:oidc-provider/${local.oidc_provider}")
   # sub claim prefix of repo_name, it always has @{repo id}: null repo_id is '*', any id (sub conditions are StringLike)
   repo_sub = (var.repo_name == null ? null :
   "repo:${var.company}@${var.github_owner_id}/${var.repo_name}@${coalesce(var.repo_id, "*")}")
@@ -21,7 +22,7 @@ data "aws_iam_policy_document" "trust_account_root" {
     principals {
       type = "AWS"
       identifiers = [
-        "arn:aws:iam::${local.account_id}:root",
+        "${local.account_arn_prefix}:root",
       ]
     }
     condition {
@@ -29,7 +30,7 @@ data "aws_iam_policy_document" "trust_account_root" {
       variable = "aws:PrincipalArn"
       # path may include the region: aws-reserved/sso.amazonaws.com/{region}/AWSReservedSSO_{permission set}_{id}
       values = [for role in var.sso_roles :
-        "arn:aws:iam::${local.account_id}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_${role}_*"
+        "${local.account_arn_prefix}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_${role}_*"
       ]
     }
   }
@@ -44,11 +45,11 @@ resource "aws_iam_openid_connect_provider" "github" {
   client_id_list = ["sts.amazonaws.com"]
 }
 
-# :sub variable can take the following values:
-# repo:agilecustoms/tt-web:ref:refs/heads/main
-# repo:agilecustoms/tt-web:ref:refs/heads/feature/login
-# repo:agilecustoms/tt-gitops:environment:dev
-# repo:agilecustoms/tt-gitops:environment:{environment}
+# The sub claim of a GitHub Actions token: repo:{org}@{org id}/{repo}@{repo id}:{context}, ex:
+# repo:acme@1234567/acme-web@7654321:ref:refs/heads/main
+# repo:acme@1234567/acme-web@7654321:ref:refs/heads/feature/login
+# repo:acme@1234567/acme-gitops@7654322:environment:dev
+# repo:acme@1234567/acme-gitops@7654322:pull_request
 
 # limit to workflows of all repos in the org
 # repo:{company}@{id}/*
