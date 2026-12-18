@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v3.0.0...v3.0.1) (2026-12-18)
+
+### Build System
+
+* .release.yml replaces .releaserc.json, release@beta ([197fd43](https://github.com/agilecustoms/terraform-aws-github-oidc/commit/197fd43e3577d0672ef731fd358a72f92f631fa6))
+
+
 ## [3.0.0](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v2.1.1...v3.0.0) (2026-12-17)
 
 ### ⚠ BREAKING CHANGES
