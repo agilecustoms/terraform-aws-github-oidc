@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.3](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v3.0.2...v3.0.3) (2026-12-19)
+
+### Build System
+
+* floating-tags false in .release.yml instead of the workflow input ([e99b60d](https://github.com/agilecustoms/terraform-aws-github-oidc/commit/e99b60d4e598f3ff8daaebbe306977c3219eb6ca))
+
+
 ## [3.0.2](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v3.0.1...v3.0.2) (2026-12-19)
 
 ### Build System
