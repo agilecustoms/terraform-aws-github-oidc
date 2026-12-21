@@ -18,7 +18,7 @@
 
 ## Development
 
-`make lint test-tf-validate test-tf`, all targets are in [Makefile](Makefile).
+`make lint-tf test-tf-validate test-tf`, all targets are in [Makefile](Makefile).
 `test-tf` runs `terraform test` (`tests/github-oidc.tftest.hcl`) with `command = apply`: caller identity and
 OIDC provider are overridden (never sent to AWS), policy documents are local, so no AWS credentials are needed
 
