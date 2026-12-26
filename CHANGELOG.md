@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.6](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v3.0.5...v3.0.6) (2026-12-26)
+
+### Miscellaneous
+
+* release@v7 instead of the beta channel ([e5918b2](https://github.com/agilecustoms/terraform-aws-github-oidc/commit/e5918b242eb734512c6db9a672c06bdfede5bf5d))
+
+
 ## [3.0.5](https://github.com/agilecustoms/terraform-aws-github-oidc/compare/v3.0.4...v3.0.5) (2026-12-21)
 
 ### Build System
